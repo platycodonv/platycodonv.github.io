@@ -1,7 +1,16 @@
 ---
 ---
 
-@use 'main';
+@use 'abstracts/variables' with (
+  $theme: '{{ site.theme_mode }}'
+);
+
+/* prettier-ignore */
+@use 'main
+{%- if jekyll.environment == 'production' -%}
+  .bundle
+{%- endif -%}
+';
 @use 'sass:map';
 
 /* ── 여기부터 내 CSS ── 저장하면 http://127.0.0.1:4000 자동 새로고침
