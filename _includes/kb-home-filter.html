@@ -1,0 +1,112 @@
+{% comment %}
+  kb: 홈 오른쪽 분류 — 유형 · 주제 뱃지, 여러 개 골라 홈 글 목록을 거름
+  같은 칸 안 = 또는, 칸끼리 = 그리고. 뱃지 숫자 = 다른 칸 선택을 반영한 글 수
+  값 = 각 글 frontmatter type · topic (blog-to-chirpy.mjs 가 글 머리 표에서 뽑음) → home.html 의 article data-*
+  주소 = /?type=설계&topic=DB&topic=SQL · /?when=2025 (글 머리 표 뱃지 링크도 이 주소)
+  화면 좁으면(1200px 미만) 오른쪽 칸이 숨으므로 같은 뱃지를 글 목록 위(.kb-filter-top)에
+{% endcomment %}
+<section class="kb-cat" aria-label="분류">
+  <div class="kb-cat-body"></div>
+</section>
+
+<script>
+  (function () {
+    var list = document.getElementById('post-list');
+    if (!list) return;
+    var year = function (s) { var m = /(\d{4})/.exec(s || ''); return m ? m[1] : ''; };
+    var data = Array.prototype.map.call(list.querySelectorAll('article[data-type]'), function (el) {
+      var split = function (k) { var v = el.getAttribute('data-' + k); return v ? v.split('|') : []; };
+      return { el: el, type: split('type'), topic: split('topic'), when: [year(el.getAttribute('data-when'))] };
+    });
+
+    var KEYS = ['type', 'topic', 'when'];
+    var GROUPS = [['type', '유형'], ['topic', '주제']];
+    var sel = {};
+    var q = new URLSearchParams(location.search);
+    KEYS.forEach(function (k) { sel[k] = q.getAll(k); });
+
+    function match(p, skip) {
+      return KEYS.every(function (k) {
+        if (k === skip || !sel[k].length) return true;
+        return sel[k].some(function (v) { return p[k].indexOf(v) >= 0; });
+      });
+    }
+
+    // 값 순서 = 전체 글 수 많은 순(고정) — 누를 때마다 자리 바뀌지 않게
+    var order = {};
+    GROUPS.forEach(function (g) {
+      var c = {};
+      data.forEach(function (p) { p[g[0]].forEach(function (v) { if (v) c[v] = (c[v] || 0) + 1; }); });
+      order[g[0]] = Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b, 'ko'); });
+    });
+
+    var boxes = [document.querySelector('.kb-cat-body'), document.querySelector('.kb-filter-top')].filter(Boolean);
+
+    function toggle(k, v) {
+      var i = sel[k].indexOf(v);
+      if (i >= 0) sel[k].splice(i, 1); else sel[k].push(v);
+      sync();
+    }
+    function reset() { KEYS.forEach(function (k) { sel[k] = []; }); sync(); }
+    function sync() {
+      var u = new URLSearchParams();
+      KEYS.forEach(function (k) { sel[k].forEach(function (x) { u.append(k, x); }); });
+      history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : ''));
+      render();
+    }
+
+    function render() {
+      var any = KEYS.some(function (k) { return sel[k].length; });
+      var shown = 0;
+      data.forEach(function (p) { var ok = match(p); p.el.hidden = !ok; if (ok) shown++; });
+
+      boxes.forEach(function (box) {
+        box.innerHTML = '';
+        var head = document.createElement('div');
+        head.className = 'kb-cat-head';
+        head.innerHTML = '<span class="kb-cat-count"></span>';
+        head.firstChild.textContent = '글 ' + shown + '개';
+        if (any) {
+          var r = document.createElement('button');
+          r.type = 'button';
+          r.className = 'kb-cat-reset';
+          r.textContent = '선택 해제';
+          r.onclick = reset;
+          head.appendChild(r);
+        }
+        box.appendChild(head);
+
+        GROUPS.forEach(function (g) {
+          var k = g[0];
+          var wrap = document.createElement('div');
+          wrap.className = 'kb-cat-group';
+          var h = document.createElement('h3');
+          h.textContent = g[1];
+          wrap.appendChild(h);
+          var chips = document.createElement('div');
+          chips.className = 'kb-chips';
+          order[k].forEach(function (v) {
+            var n = data.filter(function (p) { return match(p, k) && p[k].indexOf(v) >= 0; }).length;
+            var on = sel[k].indexOf(v) >= 0;
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'kb-chip' + (on ? ' on' : '');
+            b.setAttribute('aria-pressed', on);
+            b.disabled = !n && !on;
+            b.innerHTML = '<span></span><span class="kb-chip-n"></span>';
+            b.firstChild.textContent = v;
+            b.lastChild.textContent = n;
+            b.onclick = function () { toggle(k, v); };
+            chips.appendChild(b);
+          });
+          wrap.appendChild(chips);
+          box.appendChild(wrap);
+        });
+      });
+
+      var empty = document.querySelector('.kb-filter-empty');
+      if (empty) empty.hidden = shown > 0;
+    }
+    render();
+  })();
+</script>

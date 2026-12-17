@@ -1,0 +1,29 @@
+{%- comment -%}
+  kb: 테마 7.6.0 post-summary.html 대체.
+  - full_text=true (검색 색인 search.json) → 테마 원래 동작 그대로
+  - 그 외(관련 글 · RSS 요약 · 목록) → kb-excerpt.html = 글 머리 표 · 소제목 건너뛴 본문
+{%- endcomment -%}
+{%- if include.full_text == true -%}
+  {%- assign content = post.content -%}
+  {%- comment -%} kb: 글 머리 표(.post-meta) 빼고 본문부터 — 검색 결과 미리보기에 "구분 내용 📅 시점" 안 나오게 {%- endcomment -%}
+  {%- assign _head = content | strip | slice: 0, 120 -%}
+  {%- if _head contains 'post-meta' and content contains '</table>' -%}
+    {%- assign content = content | split: '</table>' | slice: 1, 9999 | join: '</table>' | remove_first: '</div>' | strip -%}
+  {%- endif -%}
+  {%- comment -%} 표 바로 뒤 첫 소제목(예: "처음 가진 생각")도 뺌 {%- endcomment -%}
+  {%- assign _h = content | slice: 0, 3 -%}
+  {%- if _h == '<h2' or _h == '<h3' -%}
+    {%- assign _close = '</' | append: _h | remove: '<' | append: '>' -%}
+    {%- assign content = content | split: _close | slice: 1, 9999 | join: _close -%}
+  {%- endif -%}
+  {%- if content contains '<td class="rouge-gutter gl"><pre class="lineno">' -%}
+    {%- assign content = content
+      | replace: '<td class="rouge-gutter gl"><pre class="lineno">',
+        '<!-- <td class="rouge-gutter gl"><pre class="lineno">'
+    -%}
+    {%- assign content = content | replace: '</td><td class="rouge-code">', '</td> --><td class="rouge-code">' -%}
+  {%- endif -%}
+  {{- content | markdownify | strip_html | newline_to_br | replace: '<br />', ' ' | strip_newlines | strip -}}
+{%- else -%}
+  {%- include kb-excerpt.html post=post max_length=include.max_length -%}
+{%- endif -%}

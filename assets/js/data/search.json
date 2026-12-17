@@ -1,0 +1,19 @@
+---
+layout: compress
+swcache: true
+---
+{%- comment -%} kb: 테마 7.6.0 search.json 대체 — 날짜(date_text) · 유형(kind) 추가. 본문은 post-summary 가 머리 표 뺌 {%- endcomment -%}
+[
+  {% for post in site.posts %}
+  {
+    "title": {{ post.title | jsonify }},
+    "url": {{ post.url | relative_url | jsonify }},
+    "categories": {{ post.categories | join: ', ' | jsonify }},
+    "tags": {{ post.tags | join: ', ' | jsonify }},
+    "date": {{ post.date | date: '%Y.%m.%d' | jsonify }},
+    "kind": {{ post.type | first | default: post.categories.first | default: '' | jsonify }},
+    {% capture content -%}{% include post-summary.html full_text=true %}{%- endcapture -%}
+    "content": {{ content | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+  {% endfor %}
+]

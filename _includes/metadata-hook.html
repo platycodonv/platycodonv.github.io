@@ -1,0 +1,34 @@
+<!--
+  테마 빈 훅(head 안 include) 덮어씀 — sidebar.html 복사 없이 방문자 위젯 주입
+  GoatCounter 공개 카운터 API: /counter/TOTAL.json (전체) · ?start=YYYY-MM-DD (오늘, 날짜 = 보는 사람 기준)
+  조건: GoatCounter 설정 "Allow adding visitor counts on your website" 켜야 함 · 응답 최대 4시간 캐시
+-->
+{% assign gc_id = site.analytics.goatcounter.id %}
+{% if gc_id %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var bottom = document.querySelector('#sidebar .sidebar-bottom');
+    if (!bottom) return;
+
+    var box = document.createElement('div');
+    box.className = 'kb-visitors w-100';
+    box.innerHTML =
+      '<div><span class="kb-v-label">오늘</span><span class="kb-v-num" id="kb-v-today">-</span></div>' +
+      '<div><span class="kb-v-label">전체</span><span class="kb-v-num" id="kb-v-total">-</span></div>';
+    bottom.parentNode.insertBefore(box, bottom);
+
+    var base = 'https://{{ gc_id }}.goatcounter.com/counter/TOTAL.json';
+    var d = new Date();
+    var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+    function load(url, id) {
+      fetch(url)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j) document.getElementById(id).textContent = j.count; })
+        .catch(function () {});
+    }
+    load(base, 'kb-v-total');
+    load(base + '?start=' + today, 'kb-v-today');
+  });
+</script>
+{% endif %}

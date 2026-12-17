@@ -1,0 +1,29 @@
+{%- comment -%}
+  kb: 테마 7.6.0 search-loader.html 대체 — 결과 = 홈 목록과 같은 모양(제목 · 본문 두 줄 · 날짜 · 유형)
+{%- endcomment -%}
+{% capture result_elem %}
+  <article class="kb-sr">
+    <a href="{url}">
+      <h2 class="kb-sr-title">{title}</h2>
+      <p class="kb-sr-text">{content}</p>
+      <div class="kb-sr-meta"><span>{date}</span>{kind}</div>
+    </a>
+  </article>
+{% endcapture %}
+
+{% capture not_found %}<p class="kb-sr-empty">{{ site.data.locales[include.lang].search.no_results }}</p>{% endcapture %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    SimpleJekyllSearch({
+      searchInput: document.getElementById('search-input'),
+      resultsContainer: document.getElementById('search-results'),
+      json: '{{ '/assets/js/data/search.json' | relative_url }}',
+      searchResultTemplate: '{{ result_elem | strip_newlines }}',
+      noResultsText: '{{ not_found }}',
+      templateMiddleware: function (prop, value) {
+        if (prop === 'kind') return value ? '<span class="kb-kind">' + value + '</span>' : '';
+      }
+    });
+  });
+</script>

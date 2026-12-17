@@ -1,0 +1,99 @@
+---
+layout: default
+panel_includes:
+  - kb-home-filter
+---
+
+{% include lang.html %}
+
+{% comment %} kb: 고정 글 순서 = pin_order 오름차순(없으면 뒤) — 테마 7.6.0 home.html 사본 {% endcomment %}
+{% assign all_pinned = site.posts | where: 'pin', 'true' | sort: 'pin_order', 'last' %}
+{% assign all_normal = site.posts | where_exp: 'item', 'item.pin != true and item.hidden != true' %}
+
+{% comment %} kb: 쪽 나눔 없이 전체 글(고정 글 먼저) — 오른쪽 분류(kb-home-filter.html)가 화면에서 거름 {% endcomment %}
+{% assign posts = all_pinned | concat: all_normal %}
+
+<nav class="kb-filter-top" aria-label="분류"></nav>
+
+<div id="post-list" class="flex-grow-1 px-xl-1">
+  {% for post in posts %}
+    <article class="card-wrapper card" data-type="{{ post.type | join: '|' }}" data-topic="{{ post.topic | join: '|' }}" data-when="{{ post.when | default: post.date | date: '%Y' }}">
+      <a href="{{ post.url | relative_url }}" class="post-preview row g-0 flex-md-row-reverse">
+        {% assign card_body_col = '12' %}
+
+        {% if post.image %}
+          {% assign src = post.image.path | default: post.image %}
+
+          {% if post.media_subpath %}
+            {% unless src contains '://' %}
+              {% assign src = post.media_subpath
+                | append: '/'
+                | append: src
+                | replace: '///', '/'
+                | replace: '//', '/'
+              %}
+            {% endunless %}
+          {% endif %}
+
+          {% if post.image.lqip %}
+            {% assign lqip = post.image.lqip %}
+
+            {% if post.media_subpath %}
+              {% unless lqip contains 'data:' %}
+                {% assign lqip = post.media_subpath
+                  | append: '/'
+                  | append: lqip
+                  | replace: '///', '/'
+                  | replace: '//', '/'
+                %}
+              {% endunless %}
+            {% endif %}
+
+            {% assign lqip_attr = 'lqip="' | append: lqip | append: '"' %}
+          {% endif %}
+
+          {% assign alt = post.image.alt | xml_escape | default: 'Preview Image' %}
+
+          <div class="col-md-5">
+            <img src="{{ src }}" alt="{{ alt }}" {{ lqip_attr }}>
+          </div>
+
+          {% assign card_body_col = '7' %}
+        {% endif %}
+
+        <div class="col-md-{{ card_body_col }}">
+          <div class="card-body d-flex flex-column">
+            <h1 class="card-title my-2 mt-md-0">{{ post.title }}</h1>
+
+            <div class="card-text content mt-0 mb-3">
+              <p>{% include kb-excerpt.html post=post %}</p>
+            </div>
+
+            <div class="post-meta flex-grow-1 d-flex align-items-end">
+              <div class="me-auto">
+                <!-- posted date -->
+                {% include datetime.html date=post.date lang=lang %}
+
+                <!-- kb: 분류 = 유형(글 머리 표의 type) · 없으면 Chirpy 카테고리 -->
+                {% assign _kind = post.type | first | default: post.categories.first %}
+                {% if _kind %}<span class="kb-kind">{{ _kind }}</span>{% endif %}
+              </div>
+
+              {% if post.pin %}
+                <div class="pin ms-1">
+                  <i class="fas fa-thumbtack fa-fw"></i>
+                  <span>{{ site.data.locales[lang].post.pin_prompt }}</span>
+                </div>
+              {% endif %}
+            </div>
+            <!-- .post-meta -->
+          </div>
+          <!-- .card-body -->
+        </div>
+      </a>
+    </article>
+  {% endfor %}
+</div>
+<!-- #post-list -->
+
+<p class="kb-filter-empty" hidden>이 분류에 해당하는 글이 없습니다.</p>

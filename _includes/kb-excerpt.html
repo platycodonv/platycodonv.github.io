@@ -1,0 +1,30 @@
+{%- comment -%}
+  kb: 목록 미리보기 = 글 머리 표(.post-meta · 세줄요약 포함) 건너뛰고 본문 첫 부분부터.
+  표 바로 뒤 첫 h2(예: "처음 가진 생각")도 건너뜀. 인자: post
+{%- endcomment -%}
+{%- assign _p = include.post -%}
+{%- assign _max = include.max_length | default: 160 -%}
+{%- if _p.description -%}
+  {{- _p.description -}}
+{%- else -%}
+  {%- comment -%} 아직 렌더 전인 글(관련 글 등)은 content 가 마크다운 원문 → markdownify 로 맞춤 {%- endcomment -%}
+  {%- assign _body = _p.content | markdownify | strip -%}
+  {%- assign _head = _body | slice: 0, 40 -%}
+  {%- if _head contains 'post-meta' and _body contains '</table>' -%}
+    {%- assign _body = _body | split: '</table>' | slice: 1, 9999 | join: '</table>' | strip -%}
+  {%- endif -%}
+  {%- comment -%} 소제목(h2·h3) 글자는 빼고 문단만 이어 붙임 {%- endcomment -%}
+  {%- assign _text = '' -%}
+  {%- assign _parts = _body | replace: '<h3', '<h2' | replace: '</h3>', '</h2>' | split: '<h2' -%}
+  {%- for _part in _parts -%}
+    {%- if forloop.first -%}
+      {%- assign _text = _text | append: _part -%}
+    {%- else -%}
+      {%- assign _after = _part | split: '</h2>' | slice: 1, 9999 | join: '</h2>' -%}
+      {%- assign _text = _text | append: ' ' | append: _after -%}
+    {%- endif -%}
+    {%- assign _len = _text | strip_html | size -%}
+    {%- if _len > 400 -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+  {{- _text | strip_html | newline_to_br | replace: '<br />', ' ' | strip_newlines | strip | truncate: _max -}}
+{%- endif -%}
